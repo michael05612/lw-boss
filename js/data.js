@@ -75,8 +75,8 @@ window.LW_DEFAULT_FIXED = [
   { id: 'f-tower258',   cat: 'cross', name: '傲慢 2、5、8 樓', days: ALL, times: ['19:15'] },
   { id: 'f-tower369',   cat: 'cross', name: '傲慢 3、6、9 樓', days: ALL, times: ['19:30'] },
   { id: 'f-tower10',    cat: 'cross', name: '傲慢10樓', days: ALL, times: ['19:45'] },
-  // 魔族頂樓：官方 [變更日程] 週一、二 20:00 沒有列出，先保留，待使用者確認
-  { id: 'f-demon-top',  cat: 'cross', name: '魔族頂樓', days: [1, 2], times: ['20:00'] },
+  // 魔族頂樓：使用者 2026/12/6 決定移除（團體活動、不是純打王）。保留資料但預設關閉，之後官方有改再說
+  { id: 'f-demon-top',  cat: 'cross', name: '魔族頂樓', days: [1, 2], times: ['20:00'], enabled: false },
   // 20:00 這批原本和不死鳥／塔坤同時段，11/4 起提早拆出；使用者 2026/12/6 確認算跨服
   { id: 'f-wyvern-king', cat: 'cross', name: '憤怒的／兇惡的飛龍王', days: [3, 5], times: ['20:00'] },
   { id: 'f-ancient-guard', cat: 'cross', name: '古代守護者', days: [4], times: ['20:00'] },
@@ -101,8 +101,8 @@ window.LW_DEFAULT_FIXED = [
   { id: 'a-antharas',   cat: 'cross', name: '安塔瑞斯', days: [5], times: ['22:00'] },
   { id: 'a-godking',    cat: 'cross', name: '神界王', days: [6], times: ['22:00'] },
   { id: 'a-wind-dragon', cat: 'cross', name: '風龍窟 迪亞勒、林德拜爾、席琳', days: [0], times: ['22:00'] },
-  // 精靈王：官方 [變更日程] 每天 13:00、00:00 KST（＝台灣 12:00、23:00）；分類沿用舊的服內，待使用者確認
-  { id: 'f-elfking',    cat: 'server', name: '水／火／地／風精靈王', days: ALL, times: ['12:00', '23:00'] },
+  // 精靈王：官方 [變更日程] 每天 13:00、00:00 KST（＝台灣 12:00、23:00）；在夢幻樂園，使用者 2026/12/6 確認算跨服
+  { id: 'f-elfking',    cat: 'cross', name: '夢幻樂園 水／火／地／風精靈王', days: ALL, times: ['12:00', '23:00'] },
 ];
 
 window.LW_DEFAULT_SETTINGS = {
