@@ -145,6 +145,45 @@
     watch(roomRef.child('fixedOverrides'), v => { shared.fixedOverrides = v; });
     watch(roomRef.child('boots').orderByChild('t').startAt(now() - BOOT_DAYS * DAY), v => { bootNodes = v; });
     watch(roomRef.child('records').orderByChild('t').startAt(now() - RECORD_DAYS * DAY), v => { recordNodes = v; recordsReady = true; });
+    startPresence();
+  }
+
+  // ── 在線狀態（給管理員看「成員」名單）─────────────────
+  // presence/房間/uid = { nick, online, lastSeen, dev }；只有管理員讀得到。
+  // 失敗不跳錯誤（例如規則還沒發布），不影響其他功能。
+  let presenceRef = null, presenceNodes = {}, presenceWatching = false;
+  const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? '手機' : '電腦';
+  function presenceData(online) {
+    const d = { online, lastSeen: firebase.database.ServerValue.TIMESTAMP, dev: device() };
+    const n = (local.nickname || '').slice(0, 24);
+    if (n) d.nick = n;
+    return d;
+  }
+  function startPresence() {
+    if (!db || !user || !room) return;
+    if (presenceRef) presenceRef.onDisconnect().cancel().catch(() => { });
+    presenceRef = db.ref(`presence/${room}/${user.uid}`);
+    if (!startPresence.hooked) {
+      startPresence.hooked = true;
+      db.ref('.info/connected').on('value', s => {
+        if (!s.val() || !presenceRef) return;
+        presenceRef.onDisconnect().set(presenceData(false))
+          .then(() => presenceRef.set(presenceData(true))).catch(() => { });
+      });
+      const beat = () => { if (document.visibilityState === 'visible' && presenceRef && online) presenceRef.set(presenceData(true)).catch(() => { }); };
+      document.addEventListener('visibilitychange', beat);   // 回到網頁時更新最後上線時間
+      // 每 5 分鐘補報一次：同一台開兩個分頁、關掉其中一個時，會被誤標成離線，這樣幾分鐘內會自動更正
+      setInterval(beat, 5 * 60 * 1000);
+    } else if (online) {
+      presenceRef.onDisconnect().set(presenceData(false)).then(() => presenceRef.set(presenceData(true))).catch(() => { });
+    }
+    if (isAdmin && !presenceWatching) {
+      presenceWatching = true;
+      db.ref('presence/' + room).on('value', s => { presenceNodes = s.val() || {}; emit(); }, () => { presenceWatching = false; });
+    }
+  }
+  function presence() {
+    return Object.entries(presenceNodes).map(([uid, p]) => Object.assign({ uid }, p));
   }
 
   async function createRoom() {
@@ -167,6 +206,7 @@
       return write(roomRef.child('settings/' + k).set(v));
     }
     local[k] = v; saveLocalPersonal();
+    if (k === 'nickname' && presenceRef && online) presenceRef.set(presenceData(true)).catch(() => { });
   }
 
   function setOverride(kind, id, k, v) {
@@ -249,7 +289,7 @@
   window.Store = {
     load, now, setSetting, setOverride, resetOverrides,
     addRecord, removeRecord, addBoot, removeBoot, clearAll, exportJSON, importJSON,
-    createRoom, memberLink, adminLink,
+    createRoom, memberLink, adminLink, presence,
     get state() { return state; },
     info() { return { mode, online, isAdmin, room, uid: user ? user.uid : null, cloudConfigured, recordsReady: mode === 'local' || recordsReady }; },
     canEditShared() { return mode === 'local' || (cloud() && isAdmin); },

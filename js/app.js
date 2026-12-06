@@ -128,6 +128,14 @@
     }[info.mode];
     $('#syncInfo').textContent = sync[0] + (info.mode === 'cloud' && info.isAdmin ? '・管理員' : '');
     $('#syncInfo').className = 'sync ' + sync[1];
+    // 管理員：在線人數（點開看成員名單）
+    const showMembers = info.mode === 'cloud' && info.isAdmin;
+    $('#membersBtn').hidden = !showMembers;
+    if (showMembers) {
+      const n = Store.presence().filter(p => p.online).length;
+      $('#membersBtn').textContent = `👥 ${n}`;
+      $('#membersBtn').title = `現在 ${n} 人在線（點開看成員名單）`;
+    }
   }
 
   function renderTimeline() {
@@ -784,6 +792,44 @@
         <p class="muted">半透明＝本次開機前的紀錄（只用於統計與學習開機順序）。</p>` : '<p class="muted">尚無紀錄。</p>'}`;
   }
   $('#historyBtn').onclick = () => openModal('紀錄', historyHTML());
+
+  // ── 成員名單（只有管理員）─────────────────────────────
+  function membersHTML() {
+    const now = nowT();
+    const boot = view.boot;
+    const reports = {};
+    Store.state.records.filter(r => r.t >= boot && r.uid && (r.type === 'kill' || r.type === Engine.DONE))
+      .forEach(r => { reports[r.uid] = (reports[r.uid] || 0) + 1; });
+    const list = Store.presence().filter(p => p.online || now - p.lastSeen < 30 * 24 * HOUR)
+      .sort((a, b) => (b.online - a.online) || (b.lastSeen - a.lastSeen));
+    const ago = t => {
+      const m = Math.floor((now - t) / MIN);
+      if (m < 1) return '剛剛';
+      if (m < 60) return m + ' 分鐘前';
+      if (m < 24 * 60) return Math.floor(m / 60) + ' 小時前';
+      return Math.floor(m / 1440) + ' 天前';
+    };
+    const me = Store.info().uid;
+    const row = p => `<tr>
+      <td>${p.online ? '🟢' : '⚪'} ${p.nick ? esc(p.nick) : '<span class="muted">未填暱稱</span>'}${p.uid === me ? ' <span class="muted">（你）</span>' : ''}</td>
+      <td class="muted">${esc(p.dev || '')}</td>
+      <td class="num">${p.online ? '在線' : `${md(p.lastSeen)} ${hm(p.lastSeen)}<br><small class="muted">${ago(p.lastSeen)}</small>`}</td>
+      <td class="num">${reports[p.uid] || 0}</td></tr>`;
+    const on = list.filter(p => p.online), off = list.filter(p => !p.online);
+    return `
+      <p><b>現在在線 ${on.length} 人</b>・最近 30 天來過 ${list.length} 人</p>
+      ${list.length ? `<div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>暱稱</th><th>裝置</th><th>最後上線</th><th>本週回報</th></tr></thead>
+        <tbody>${on.map(row).join('')}${off.map(row).join('')}</tbody></table></div>`
+        : '<p class="muted">還沒有資料。成員打開網站後就會出現；如果一直是空的，請確認資料庫規則已更新。</p>'}
+      <p class="muted">只有管理員看得到這份名單。網站用裝置分辨人，同一個人用手機和電腦會各算一筆；「本週回報」＝本次開機後按擊殺和萊茵已打的次數。</p>`;
+  }
+  let membersOpen = false;
+  $('#membersBtn').onclick = () => { membersOpen = true; openModal('成員', membersHTML()); };
+  Store.subscribe(() => {   // 名單開著時跟著更新
+    if (membersOpen && !$('#modalBackdrop').hidden && $('#modalTitle').textContent === '成員') $('#modalBody').innerHTML = membersHTML();
+    else membersOpen = false;
+  });
   $('#modalBody').addEventListener('click', e => {
     const d = e.target.closest('[data-del]');
     if (d && confirm('刪除這筆紀錄？')) { Store.removeRecord(d.dataset.del); openModal('紀錄', historyHTML()); }

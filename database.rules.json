@@ -15,6 +15,20 @@
         }
       }
     },
+    "presence": {
+      "$room": {
+        ".read": "auth != null && root.child('adminClaims').child($room).child(auth.uid).exists() && root.child('adminClaims').child($room).child(auth.uid).val() === root.child('roomKeys').child($room).val()",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && root.child('roomKeys').child($room).exists()",
+          ".validate": "newData.hasChildren(['lastSeen']) && newData.child('lastSeen').isNumber() && newData.child('lastSeen').val() <= now + 120000",
+          "online": { ".validate": "newData.isBoolean()" },
+          "lastSeen": { ".validate": true },
+          "nick": { ".validate": "newData.isString() && newData.val().length <= 24" },
+          "dev": { ".validate": "newData.isString() && newData.val().length <= 10" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
     "rooms": {
       "$room": {
         ".read": "auth != null && root.child('roomKeys').child($room).exists()",
