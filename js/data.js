@@ -1,7 +1,7 @@
 // 天堂W 王表 — 預設資料
 // 所有時間皆為台灣時間 (UTC+8)。官方公告多用韓國時間 (UTC+9)，抄入前要減 1 小時。
 // 數值來源與核對狀態寫在 note；遊戲更新後請到「設定」修改，不必改程式。
-window.LW_DATA_VERSION = '2026-11-22';
+window.LW_DATA_VERSION = '2026-12-06';
 
 // ── 死後計時王（需要按擊殺）────────────────────────────
 // hours: 死後幾小時重生   event: 「野外首領的逆襲」活動是否加快 2 倍（官方 2026/10/14 名單）
@@ -50,12 +50,12 @@ window.LW_DEFAULT_BOSSES = [
 // dayNote: 某幾天額外出現的王；cat: server=服內  cross=跨服（含競技場，平常隱藏）
 const ALL = [0, 1, 2, 3, 4, 5, 6];
 window.LW_DEFAULT_FIXED = [
-  // ── 服內（使用者 2026/11/22 確認）──
-  // 克特、巫師、萊奧斯這批：使用者確認台灣 19:00／19:00／19:15
-  // （＝官方指南「原本日程」20:00／20:15 KST −1 小時）
-  { id: 'f-kurt',       cat: 'server', name: '克特、蜘蛛',     days: ALL, times: ['19:00'] },
-  { id: 'f-wizard',     cat: 'server', name: '巫師、變怪王',   days: ALL, times: ['19:00'] },
-  { id: 'f-leos',       cat: 'server', name: '黑色亡靈萊奧斯', days: ALL, times: ['19:15'],
+  // 時間依官方指南「每週首領日程說明」的 [變更日程]（2026/11/4 起；官方是 KST，台灣 −1 小時）
+  // 2026/12/6 核對：11/11～12/2 的改版公告都沒有再改時間
+  // ── 服內 ──
+  { id: 'f-kurt',       cat: 'server', name: '克特、蜘蛛',     days: ALL, times: ['18:00'] },
+  { id: 'f-wizard',     cat: 'server', name: '巫師、變怪王',   days: ALL, times: ['18:15'] },
+  { id: 'f-leos',       cat: 'server', name: '黑色亡靈萊奧斯', days: ALL, times: ['19:45'],
     dayNote: { 1: '＋死亡騎士、鑽石高崙', 2: '＋死亡騎士、船長卡利索', 3: '＋死亡騎士、疾風的巨大飛龍',
                4: '＋死亡騎士、巨大蜈蚣', 5: '＋死亡騎士、大黑長者', 6: '＋死亡騎士、狂風的夏斯奇',
                0: '＋漆黑的死亡騎士' } },
@@ -75,15 +75,21 @@ window.LW_DEFAULT_FIXED = [
   { id: 'f-tower258',   cat: 'cross', name: '傲慢 2、5、8 樓', days: ALL, times: ['19:15'] },
   { id: 'f-tower369',   cat: 'cross', name: '傲慢 3、6、9 樓', days: ALL, times: ['19:30'] },
   { id: 'f-tower10',    cat: 'cross', name: '傲慢10樓', days: ALL, times: ['19:45'] },
+  // 魔族頂樓：官方 [變更日程] 週一、二 20:00 沒有列出，先保留，待使用者確認
   { id: 'f-demon-top',  cat: 'cross', name: '魔族頂樓', days: [1, 2], times: ['20:00'] },
-  { id: 'f-phoenix',    cat: 'cross', name: '不死鳥、團長', days: [1, 3, 5, 0], times: ['20:30'], dayNote: { 3: '＋遺忘飛龍王底比斯' } },
-  { id: 'f-takun',      cat: 'cross', name: '塔坤、團長',   days: [2, 4, 6], times: ['20:30'], dayNote: { 4: '＋提卡爾' } },
+  // 20:00 這批原本和不死鳥／塔坤同時段，11/4 起提早拆出；使用者 2026/12/6 確認算跨服
+  { id: 'f-wyvern-king', cat: 'cross', name: '憤怒的／兇惡的飛龍王', days: [3, 5], times: ['20:00'] },
+  { id: 'f-ancient-guard', cat: 'cross', name: '古代守護者', days: [4], times: ['20:00'] },
+  { id: 'f-arian',      cat: 'cross', name: '亞力安王',   days: [6], times: ['20:00'] },
+  { id: 'f-minotaur',   cat: 'cross', name: '巨大牛人',   days: [0], times: ['20:00'] },
+  { id: 'f-phoenix',    cat: 'cross', name: '不死鳥、團長', days: [1, 3, 5, 0], times: ['20:30'], dayNote: { 3: '＋歐西里斯' } },
+  { id: 'f-takun',      cat: 'cross', name: '塔坤、團長',   days: [2, 4, 6], times: ['20:30'], dayNote: { 4: '＋杰弗雷庫' } },
   { id: 'f-icequeen',   cat: 'cross', name: '冰之女皇', days: [2], times: ['22:00'] },
   { id: 'f-dream',      cat: 'cross', name: '夢幻樂園', days: ALL, times: ['00:00'] },
   // 跨服（競技場）
   { id: 'a-shilen-room', cat: 'cross', name: '席琳 BOSS房開放', days: [0], times: ['10:00'] },
   { id: 'a-dusk-giant', cat: 'cross', name: '黃昏山脈巨人', days: [5, 6], times: ['18:00'], windowMin: 60 },
-  { id: 'a-water-dragon', cat: 'cross', name: '水龍窟', days: [5], times: ['20:00'], windowMin: 60 },
+  { id: 'a-water-dragon', cat: 'cross', name: '水龍窟 法利昂', days: [5], times: ['21:00'] },
   { id: 'a-four',       cat: 'cross', name: '拉動（四隻王同時）', days: [1, 2], times: ['21:00'] },
   { id: 'a-kronos',     cat: 'cross', name: '狂神夜、霧華', days: [3], times: ['21:00'] },
   { id: 'a-dolga',      cat: 'cross', name: '多魯加祕密 三王', days: [4], times: ['21:00'] },
@@ -94,9 +100,9 @@ window.LW_DEFAULT_FIXED = [
   { id: 'a-abyss',      cat: 'cross', name: '深淵 奈洛菈特莫爾', days: [4], times: ['22:00'] },
   { id: 'a-antharas',   cat: 'cross', name: '安塔瑞斯', days: [5], times: ['22:00'] },
   { id: 'a-godking',    cat: 'cross', name: '神界王', days: [6], times: ['22:00'] },
-  { id: 'a-wind-dragon', cat: 'cross', name: '風龍窟 迪亞勒、席琳', days: [0], times: ['22:00'] },
-  // 舊資料，預設關閉
-  { id: 'f-elfking',    cat: 'server', name: '精靈王（隨機）', days: ALL, times: ['03:00', '09:00', '15:00', '21:00'], windowMin: 60, enabled: false },
+  { id: 'a-wind-dragon', cat: 'cross', name: '風龍窟 迪亞勒、林德拜爾、席琳', days: [0], times: ['22:00'] },
+  // 精靈王：官方 [變更日程] 每天 13:00、00:00 KST（＝台灣 12:00、23:00）；分類沿用舊的服內，待使用者確認
+  { id: 'f-elfking',    cat: 'server', name: '水／火／地／風精靈王', days: ALL, times: ['12:00', '23:00'] },
 ];
 
 window.LW_DEFAULT_SETTINGS = {
