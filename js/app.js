@@ -158,6 +158,7 @@
 
   function timelineRow(it, now) {
     {
+      if (it.kind === 'fixed' && it.confirm) return confirmRow(it, now);
       if (it.kind === 'fixed') {
         const live = now >= it.t && now <= it.end;
         const win = it.windowMin ? `～${hm(it.end)}` : '';
@@ -182,6 +183,63 @@
         <span class="name">${esc(st.boss.label)}${tags}</span>
         <span class="cd">${cd}</span></li>`;
     }
+  }
+
+  // 要回報「已打」的固定王（萊茵）
+  function confirmRow(it, now) {
+    const catTag = it.cat === 'cross' ? '<span class="tag arena">跨服</span>' : '<span class="tag fixed">固定</span>';
+    const doneBtn = (label, cls) => `<button class="btn sm ${cls}" data-done="${it.fid}" data-spawn="${it.prevT}">${label}</button>`;
+    if (it.state === 'pending') {
+      return `<li class="tl pending">
+        <span class="t">${hm(it.t)}</span>
+        <span class="name">${esc(it.name)}${catTag}<span class="tag wait">還沒人回報</span>
+          <small class="sub">已出現 <span data-cd="${it.t}" data-mode="since"></span>，打完請按「已打」</small></span>
+        <span class="cd">${doneBtn('已打', 'primary')}</span></li>`;
+    }
+    let sub = '';
+    if (it.state === 'done') sub = `<small class="sub ok">✓ ${hm(it.prevT)} 那場已打${it.mark.by ? '・' + esc(it.mark.by) : ''}（${hm(it.mark.t)}）</small>`;
+    if (it.state === 'missed') sub = `<small class="sub">${hm(it.prevT)} 那場沒人回報 ${doneBtn('補按已打', 'link')}</small>`;
+    return `<li class="tl ${it.t - now <= 15 * MIN ? 'soon' : ''}">
+      <span class="t">${hm(it.t)}</span>
+      <span class="name">${esc(it.name)}${catTag}${sub}</span>
+      <span class="cd"><span data-cd="${it.t}"></span></span></li>`;
+  }
+
+  function markDone(fid, spawnT) {
+    const f = Engine.fixed(Store.state).find(x => x.id === fid);
+    const name = f ? f.name : fid;
+    const had = Engine.fixedMark(Store.state, fid, spawnT);
+    if (had) { toast(`${name}（${hm(spawnT)}）已經有${had.by ? ' ' + had.by + ' ' : '人'}回報過了`, null); return; }
+    const r = Store.addRecord({ bossId: fid, type: Engine.DONE, spawnT, t: nowT(), by: nick() });
+    if (!r) return;
+    seenRecords.add(r.id);
+    toast(`${name}（${hm(spawnT)}）已打`, () => Store.removeRecord(r.id));
+  }
+
+  // 有人回報「已打」時通知其他開著網頁的人
+  const seenRecords = new Set();
+  let recordsPrimed = false;
+  function checkDoneNews() {
+    const info = Store.info();
+    if (!info.recordsReady) return;
+    const recs = Store.state.records;
+    if (!recordsPrimed) {   // 第一次讀到紀錄：已存在的都不通知
+      recs.forEach(r => seenRecords.add(r.id));
+      recordsPrimed = true;
+      return;
+    }
+    const s = Engine.settings(Store.state);
+    recs.forEach(r => {
+      if (seenRecords.has(r.id)) return;
+      seenRecords.add(r.id);
+      if (r.type !== Engine.DONE || !s.notifyDone) return;
+      if (info.uid && r.uid === info.uid) return;            // 自己按的不用通知
+      if (nowT() - r.t > 10 * MIN) return;                   // 很久以前的補登不通知
+      const f = Engine.fixed(Store.state).find(x => x.id === r.bossId);
+      const msg = `${f ? f.name : r.bossId}（${hm(r.spawnT)}）已被 ${r.by || '公會成員'} 打掉`;
+      if (s.sound) beep();
+      toast('✓ ' + msg, null);
+    });
   }
 
   function killButton(st) {
@@ -239,6 +297,8 @@
 
   // ── 事件委派 ───────────────────────────────────────
   document.addEventListener('click', e => {
+    const done = e.target.closest('[data-done]');
+    if (done) { markDone(done.dataset.done, Number(done.dataset.spawn)); return; }
     const kill = e.target.closest('[data-kill]');
     if (kill && !kill.disabled) { addKill(kill.dataset.kill, nowT()); return; }
     const open = e.target.closest('[data-open]');
@@ -463,6 +523,7 @@
           <label><input type="checkbox" data-s="sound" ${s.sound ? 'checked' : ''}> 聲音</label>
           <button class="btn sm" id="s-perm">開啟系統通知</button>
           <div class="muted">提醒只在這個網頁開著時有效；手機鎖定螢幕或切到別的 App 可能不會響。</div></div>
+        <label for="s-done">萊茵已打通知</label><div><input id="s-done" type="checkbox" data-s="notifyDone" ${s.notifyDone ? 'checked' : ''}> 有人按「已打」時跳出提示（勾了「聲音」會一起響）</div>
         <label for="s-theme">外觀</label><div><select id="s-theme" data-s="theme">
           ${[['dark', '深色'], ['light', '淺色'], ['auto', '跟隨手機／電腦設定']].map(([v, n]) => `<option value="${v}" ${(s.theme || 'dark') === v ? 'selected' : ''}>${n}</option>`).join('')}
         </select></div>
@@ -697,7 +758,7 @@
   $('#bootInfo').onclick = () => openModal('設定', settingsHTML(), bindSettings);
 
   function historyHTML() {
-    const names = new Map(Engine.bosses(Store.state).map(b => [b.id, b.label]));
+    const names = new Map(Engine.bosses(Store.state).map(b => [b.id, b.label]).concat(Engine.fixed(Store.state).map(f => [f.id, f.name])));
     const boot = view.boot;
     const recs = Store.state.records.slice().sort((a, b) => b.t - a.t);
     // 統計：同一隻王 3 分鐘內多人同時按，只算最先按的人
@@ -707,7 +768,7 @@
     });
     const byPerson = {};
     week.forEach(r => { const k = r.by || '（未填暱稱）'; byPerson[k] = (byPerson[k] || 0) + 1; });
-    const typeName = { kill: '擊殺', noshow: '輪空', alive: '在場' };
+    const typeName = { kill: '擊殺', noshow: '輪空', alive: '在場', fixeddone: '已打' };
     return `
       <h4>本週擊殺統計（開機後 ${week.length} 筆）</h4>
       ${Object.keys(byPerson).length ? `<table class="tbl"><tbody>${Object.entries(byPerson).sort((a, b) => b[1] - a[1])
@@ -717,7 +778,7 @@
         <thead><tr><th>時間</th><th>王</th><th>類型</th><th>回報者</th><th></th></tr></thead>
         <tbody>${recs.slice(0, 100).map(r => `<tr${r.t < boot ? ' style="opacity:.5"' : ''}>
           <td class="num">${md(r.t)} ${hm(r.t)}</td><td>${esc(names.get(r.bossId) || r.bossId)}</td>
-          <td>${typeName[r.type]}${r.type === 'noshow' ? '（' + hm(r.spawnT) + '）' : ''}</td><td>${esc(r.by)}</td>
+          <td>${typeName[r.type] || r.type}${r.type === 'noshow' || r.type === 'fixeddone' ? '（' + hm(r.spawnT) + ' 那場）' : ''}</td><td>${esc(r.by)}</td>
           <td>${Store.canDelete(r) ? `<button class="btn sm danger" data-del="${r.id}">刪除</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
         ${Store.info().mode !== 'local' ? '<p class="muted">只能刪除自己按的紀錄；管理員可以刪除全部。</p>' : ''}
         <p class="muted">半透明＝本次開機前的紀錄（只用於統計與學習開機順序）。</p>` : '<p class="muted">尚無紀錄。</p>'}`;
@@ -729,7 +790,7 @@
   });
 
   // ── 啟動 ───────────────────────────────────────────
-  Store.subscribe(() => { render(true); askNickname(); });
+  Store.subscribe(() => { render(true); askNickname(); checkDoneNews(); });
   render(true);
   applyTheme();
   applyWakeLock();

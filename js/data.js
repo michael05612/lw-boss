@@ -65,7 +65,8 @@ window.LW_DEFAULT_FIXED = [
   { id: 'f-hardin',     cat: 'server', name: '象塔炎魔8樓 哈汀',     days: [6], times: ['18:30'] },
   { id: 'f-flower',     cat: 'server', name: '大花草',               days: [0], times: ['18:30'] },
   // 萊茵：每個奇數整點（01:00、03:00 … 23:00），使用者 2026/11/22 確認
-  { id: 'f-reinhard',   cat: 'server', name: '萊茵', days: ALL, nextOnly: true,   // 只顯示下一場
+  // confirm：大家按「已打」回報這一場打過了；出現後 30 分鐘內沒人按會顯示「還沒人回報」
+  { id: 'f-reinhard',   cat: 'server', name: '萊茵', days: ALL, nextOnly: true, confirm: { min: 30 },
     times: Array.from({ length: 12 }, (_, i) => String(i * 2 + 1).padStart(2, '0') + ':00') },
   // ── 跨服（使用者 2026/11/22 確認；傲慢之塔＝官方「世界地監」）──
   { id: 'f-dream-ice',  cat: 'cross', name: '夢幻樂園 冰之女皇幻影', days: ALL, times: ['12:00'], windowMin: 120 },
@@ -119,6 +120,7 @@ window.LW_DEFAULT_SETTINGS = {
   showCross: false,     // 顯示跨服王（含競技場）；關閉＝只顯示服內王
   keepAwake: false,     // 開著網頁時保持螢幕不鎖定
   theme: 'dark',        // 外觀：dark 深色／light 淺色／auto 跟隨系統
+  notifyDone: true,     // 有人回報萊茵「已打」時跳出提示
 };
 // 上面設定中，resetWeekday / resetTime / graceMin / eventOn 是全公會共用（雲端模式只有管理員能改，eventOn 大家都能切）；
 // 其餘是個人設定，只存在自己的裝置。

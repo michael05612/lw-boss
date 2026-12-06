@@ -139,6 +139,13 @@ h2 { font-size: 16px; margin: 0; }
 .tl.soon .t { color: var(--soon); }
 .tl.alive { background: var(--alive-soft); border-radius: 8px; }
 .tl.presumed .name, .tl.presumed .t { color: var(--presumed); }
+/* 萊茵：出現後還沒人回報「已打」 */
+.tl.pending { background: var(--soon-soft); border-radius: 8px; box-shadow: inset 3px 0 0 var(--soon); }
+.tl.pending .t { color: var(--soon); }
+.tag.wait { color: #fff; background: var(--soon); }
+.tl .name .sub { display: block; font-size: 12px; color: var(--muted); white-space: normal; margin-top: 1px; }
+.tl .name .sub.ok { color: var(--fixed); }
+.btn.link { border: 0; background: none; padding: 0 2px; color: var(--accent); text-decoration: underline; font-size: 12px; }
 .empty { color: var(--muted); padding: 12px 6px; text-align: center; }
 
 /* ── hot buttons ── */

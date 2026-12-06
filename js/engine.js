@@ -148,6 +148,31 @@
     return out;
   }
 
+  // ── 要回報「已打」的固定王（例：萊茵）──────────────
+  // 紀錄格式：{ bossId: 固定王 id, type: 'fixeddone', spawnT: 那一場的出現時間, t: 按下的時間, by }
+  const DONE = 'fixeddone';
+  function fixedMark(state, fid, spawnT) {
+    return state.records.filter(r => r.type === DONE && r.bossId === fid && r.spawnT === spawnT)
+      .sort((a, b) => (a.createdAt || a.t) - (b.createdAt || b.t))[0] || null;
+  }
+  // 回傳一列：
+  //  pending＝這一場出現 confirm.min 分鐘內還沒人回報 → 顯示這一場（橘色「還沒人回報」）
+  //  其他情況 → 顯示下一場，附上一場的狀態：done＝已打（誰、幾點）／missed＝沒人回報
+  function confirmItem(f, state, now, horizon, cross) {
+    const winMs = (f.confirm.min || 30) * MIN;
+    const occ = fixedOccurrences(f, now - DAY, horizon);
+    const prev = occ.filter(o => o.t <= now).pop() || null;
+    const next = occ.find(o => o.t > now) || null;
+    const recent = prev && now - prev.t < 3 * HOUR ? prev : null;   // 太久以前的場次不追
+    const mark = recent ? fixedMark(state, f.id, recent.t) : null;
+    const base = { kind: 'fixed', cat: cross ? 'cross' : 'server', confirm: true, fid: f.id, name: f.name, prevT: recent ? recent.t : null, mark };
+    if (recent && !mark && now < recent.t + winMs) {
+      return Object.assign(base, { key: f.id + recent.t, t: recent.t, end: recent.t + winMs, windowMin: 0, state: 'pending' });
+    }
+    const o = next || recent;
+    return Object.assign(base, { key: f.id + o.t, t: o.t, end: o.end, windowMin: 0, state: recent ? (mark ? 'done' : 'missed') : null });
+  }
+
   function compute(state, now) {
     const s = settings(state);
     const boot = currentBoot(now, state, s);
@@ -167,6 +192,7 @@
     const isCross = f => f.cat && f.cat !== 'server';
     const catOn = f => !isCross(f) || s.showCross;
     fixed(state).filter(f => f.enabled !== false && catOn(f)).forEach(f => {
+      if (f.confirm) { timeline.push(confirmItem(f, state, now, horizon, isCross(f))); return; }
       const occ = fixedOccurrences(f, now, horizon);
       // nextOnly：出現很頻繁的王（例：萊茵每 2 小時）只顯示下一場，避免佔滿列表
       (f.nextOnly ? occ.slice(0, 1) : occ).forEach(o => {
@@ -197,5 +223,5 @@
     return { s, boot, statuses, timeline, hot, now };
   }
 
-  window.Engine = { compute, settings, bosses, fixed, lastReset, currentBoot, bootList, intervalMs, lastExpectedSpawn, learnedOffset, fixedOccurrences, MIN, HOUR, DAY };
+  window.Engine = { compute, settings, bosses, fixed, fixedMark, DONE, lastReset, currentBoot, bootList, intervalMs, lastExpectedSpawn, learnedOffset, fixedOccurrences, MIN, HOUR, DAY };
 })();

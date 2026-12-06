@@ -37,6 +37,7 @@
   let db = null, user = null, room = null, roomRef = null;
   let shared = { settings: {}, bossOverrides: {}, fixedOverrides: {} };
   let recordNodes = {}, bootNodes = {};
+  let recordsReady = false;   // 雲端紀錄第一次讀到了沒（用來分辨「舊紀錄」和「剛有人按的」）
   let local = {};
 
   const emit = () => listeners.forEach(fn => fn(state));
@@ -143,7 +144,7 @@
     watch(roomRef.child('bossOverrides'), v => { shared.bossOverrides = v; });
     watch(roomRef.child('fixedOverrides'), v => { shared.fixedOverrides = v; });
     watch(roomRef.child('boots').orderByChild('t').startAt(now() - BOOT_DAYS * DAY), v => { bootNodes = v; });
-    watch(roomRef.child('records').orderByChild('t').startAt(now() - RECORD_DAYS * DAY), v => { recordNodes = v; });
+    watch(roomRef.child('records').orderByChild('t').startAt(now() - RECORD_DAYS * DAY), v => { recordNodes = v; recordsReady = true; });
   }
 
   async function createRoom() {
@@ -250,7 +251,7 @@
     addRecord, removeRecord, addBoot, removeBoot, clearAll, exportJSON, importJSON,
     createRoom, memberLink, adminLink,
     get state() { return state; },
-    info() { return { mode, online, isAdmin, room, uid: user ? user.uid : null, cloudConfigured }; },
+    info() { return { mode, online, isAdmin, room, uid: user ? user.uid : null, cloudConfigured, recordsReady: mode === 'local' || recordsReady }; },
     canEditShared() { return mode === 'local' || (cloud() && isAdmin); },
     canDelete(r) { return mode === 'local' || isAdmin || (user && r.uid === user.uid); },
     subscribe(fn) { listeners.push(fn); },
