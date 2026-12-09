@@ -110,7 +110,7 @@ window.LW_DEFAULT_SETTINGS = {
   nickname: '',
   resetWeekday: 3,      // 週三
   resetTime: '06:00',
-  graceMin: 5,          // 預測時間過後幾分鐘沒人回報 → 推定輪空
+  graceMin: 10,         // 預測時間過後幾分鐘沒人回報 → 推定輪空（2026/12/9 使用者要求由 5 改 10）
   timelineCount: 15,    // 主畫面顯示接下來幾隻王
   hotCount: 8,          // 快速擊殺區按鈕數
   notify: true,
