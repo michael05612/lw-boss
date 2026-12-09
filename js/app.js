@@ -147,7 +147,7 @@
       return;
     }
     if (!view.timeline.length) {
-      $('#timeline').innerHTML = `<li class="empty">目前沒有已知的王。按下方擊殺按鈕開始記錄。</li>`;
+      $('#timeline').innerHTML = `<li class="empty">目前沒有已知的王。按「擊殺」按鈕開始記錄。</li>`;
       return;
     }
     const today = new Date(now).toDateString();
